@@ -804,3 +804,7 @@ a.sl{color:inherit;text-decoration:underline}
 .fpdemo{background:var(--soft);color:#12212b;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
 .login .ok{margin:6px 0;padding:8px 10px;border-radius:8px;background:#e6f6ee;color:#14653f}
 .login .ok::before{content:"✓ ";font-weight:700}
+
+/* ---------- Chat: unsend ---------- */
+.munsend{display:inline-block;padding:6px 4px;margin:-6px 0;border:0;border-radius:6px;background:none;color:#566873;font:inherit;text-decoration:underline;cursor:pointer}
+.munsend:hover{color:#12212b;background:rgba(127,127,127,.15)}

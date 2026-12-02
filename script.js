@@ -874,7 +874,7 @@ function mthread(c, id) {
   const o = other(c), v = vis(c), lo = v.map((m) => m.f == S.me.id).lastIndexOf(true);
   const log = v.map((m, i) => {
     const me = m.f == S.me.id;
-    return `${i == 0 || !sameDay(v[i - 1].ts, m.ts) ? `<div class="mday">${new Date(m.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</div>` : ""}<div class="mg ${me ? "me" : "th"}"><div class="mb${m.t ? "" : " onlya"}"><span class="sr">${me ? "You" : esc(o.n)}: </span>${esc(m.t)}${attHTML(m)}</div><div class="mtm">${fmtM(m.ts)}${me && i == lo ? " · Sent" : ""}</div></div>`;
+    return `${i == 0 || !sameDay(v[i - 1].ts, m.ts) ? `<div class="mday">${new Date(m.ts).toLocaleDateString([], { weekday: "short", month: "short", day: "numeric" })}</div>` : ""}<div class="mg ${me ? "me" : "th"}"><div class="mb${m.t ? "" : " onlya"}"><span class="sr">${me ? "You" : esc(o.n)}: </span>${esc(m.t)}${attHTML(m)}</div><div class="mtm">${fmtM(m.ts)}${me && i == lo ? " · Sent" : ""}${me ? ` · <button type="button" class="munsend" data-a="munsend" data-v="${m.ts}" aria-label="Unsend message sent ${esc(fmtM(m.ts))}${m.t ? ": " + esc(m.t.slice(0, 40)) : ""}">Unsend</button>` : ""}</div></div>`;
   }).join("") || `<div class="mut" style="margin:auto;text-align:center">No messages yet. Say hi to ${esc(o.n)} 👋</div>`;
   const off = +T(o.t).dm === 0, pend = (V.at && V.at[c.id]) || [];
   return `<div class="mlog" role="log" aria-live="polite" aria-label="Messages with ${esc(o.n)}" tabindex="0">${log}</div>${off ? `<div class="mcomp mut">${esc(o.n)} has turned messages off, so you can’t send new ones.</div>` : `${pend.length ? `<div class="mpend" role="group" aria-label="Attachments ready to send">${pend.map((x, i) => `<div class="mchip">${isImgD(x.d) ? `<img src="${x.d}" alt="">` : `<span aria-hidden="true">📄</span>`}<span class="mcn">${esc(x.n)}</span><button class="ib" data-a="mrmatt" data-v="${i}" aria-label="Remove ${esc(x.n)}">✕</button></div>`).join("")}</div>` : ""}<div class="mcomp"><button class="ib mclip" data-a="mattach" aria-label="Attach a photo or file" title="Attach a photo or file (up to ${AT_MAX})">📎</button><input type="file" hidden multiple data-att accept="${AT_ACCEPT}" tabindex="-1"><input id="${id}" maxlength="500" autocomplete="off" placeholder="Write a message… (Enter to send)" aria-label="Message to ${esc(o.n)}" value="${esc(V.md[c.id] || "")}"><button class="btn" data-a="msend">Send</button></div><div class="err" id="merr" role="alert" style="padding:0 12px 6px"></div>`}`;
@@ -902,7 +902,7 @@ function chatHTML() {
   const n = totU(), c = V.chat;
   if (!c.open) return `<button class="btn cfab" data-a="cht" aria-label="Open chat${n ? `, ${n} unread` : ""}"><span aria-hidden="true">💬</span> Chat${n ? `<span class="bdg" aria-hidden="true">${n}</span>` : ""}</button>`;
   const cv = getC(c.cid), o = cv && other(cv);
-  return `<section class="cw${c.min ? " min" : ""}" style="${mvars()}" aria-label="Chat window"><div class="cwh">${cv && !c.min ? `<button class="ib" data-a="cback" aria-label="Back to all chats">←</button>` : ""}<b class="cwt">${cv ? esc(o.n) : "Messages"}${n && (c.min || !cv) ? `<span class="bdg" aria-label="${n} unread">${n}</span>` : ""}</b><button class="ib" data-a="cmin" aria-label="${c.min ? "Expand chat" : "Minimize chat"}" aria-expanded="${!c.min}">${c.min ? "▢" : "–"}</button><button class="ib" data-a="cmax" aria-label="Open in full Messages page">⤢</button><button class="ib" data-a="ccls" aria-label="Close chat">✕</button></div>${c.min ? "" : `<div class="cwb">${cv ? mthread(cv, "ci") : `<div class="cwtop"><input id="ms" type="search" placeholder="Search conversations" aria-label="Search conversations" value="${esc(V.ms || "")}"><button class="btn sm" data-a="mnew" aria-expanded="${!!V.mnew}">＋ New</button></div>${V.mnew ? `<div class="mpick">${pick()}</div>` : ""}<div id="mlist" class="mlist">${mlist("copen")}</div>`}</div>`}</section>`;
+  return `<section class="cw${c.min ? " min" : ""}" style="${mvars()}" aria-label="Chat window"><div class="cwh">${cv && !c.min ? `<button class="ib" data-a="cback" aria-label="Back to all chats">←</button>` : ""}<b class="cwt">${cv ? esc(o.n) : "Messages"}${n && (c.min || !cv) ? `<span class="bdg" aria-label="${n} unread">${n}</span>` : ""}</b>${cv && !c.min ? `<button class="ib" data-a="mdel" data-v="${cv.id}" aria-label="Delete conversation with ${esc(o.n)}" title="Delete conversation"><span aria-hidden="true">🗑</span></button>` : ""}<button class="ib" data-a="cmin" aria-label="${c.min ? "Expand chat" : "Minimize chat"}" aria-expanded="${!c.min}">${c.min ? "▢" : "–"}</button><button class="ib" data-a="cmax" aria-label="Open in full Messages page">⤢</button><button class="ib" data-a="ccls" aria-label="Close chat">✕</button></div>${c.min ? "" : `<div class="cwb">${cv ? mthread(cv, "ci") : `<div class="cwtop"><input id="ms" type="search" placeholder="Search conversations" aria-label="Search conversations" value="${esc(V.ms || "")}"><button class="btn sm" data-a="mnew" aria-expanded="${!!V.mnew}">＋ New</button></div>${V.mnew ? `<div class="mpick">${pick()}</div>` : ""}<div id="mlist" class="mlist">${mlist("copen")}</div>`}</div>`}</section>`;
 }
 function mr(f) {
   const n = $("#mnav"), p = $("#mp"), c = $("#chat");
@@ -1538,7 +1538,7 @@ document.addEventListener("keydown", (e) => {
   const t = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
   if (e.key == "Escape" && !S.me && V.login == "forgot") { e.preventDefault(); act("fpback"); return; }
   if (t.id == "sfq" && sfKey(e)) return;
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "z" && !typing && V.undo) { e.preventDefault(); act("undo"); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "z" && (!typing || t.value === "") && V.undo) { e.preventDefault(); act("undo"); return; }
   if (V.pmo) {
     const k = V.pmo, it = [...document.querySelectorAll(`.pmw[data-k="${k}"] .pdi`)], n = it.length;
     if (e.key == "Escape") { e.preventDefault(); V.pmo = null; pmr(k, `.pmw[data-k="${k}"] .pmb`); return; }
@@ -2109,22 +2109,24 @@ function act(a, v) {
       S.posts.splice(i, 1);
       if (V.open == p.id) V.open = null;
       if (typeof p.id === "number" || typeof p.id === "string") (S.deletedPosts = S.deletedPosts || []).push(p.id);
-      V.undo = { p, i };
+      V.undo = () => {
+        S.deletedPosts = (S.deletedPosts || []).filter((id) => id !== p.id);
+        S.posts.splice(Math.min(i, S.posts.length), 0, p);
+        save();
+        V.fresh = p.id;
+        render();
+        V.fresh = null;
+        toast("Post restored");
+      };
       save();
       render();
       toast("Post deleted", "Undo");
     },
     undo() {
       const u = V.undo;
-      if (!u) return;
+      if (typeof u !== "function") return;
       V.undo = null;
-      S.deletedPosts = (S.deletedPosts || []).filter((id) => id !== u.p.id);
-      S.posts.splice(Math.min(u.i, S.posts.length), 0, u.p);
-      save();
-      V.fresh = u.p.id;
-      render();
-      V.fresh = null;
-      toast("Post restored");
+      u();
     },
     comp() {
       if (V.comp) {
@@ -2333,14 +2335,41 @@ function act(a, v) {
       if (!ok) toast("Couldn’t save on this device. Storage may be full.");
     },
     mdel() {
-      if (!confirm("Delete this conversation from your inbox? The other person keeps their copy.")) return;
       const c = getC(v);
+      if (!c) return;
+      if (!confirm(`Delete your conversation with ${other(c).n}?\n\nThe other person keeps their copy. You can undo for a few seconds afterwards.`)) return;
+      const prev = c.hd[S.me.id], wasPage = V.page == "msgs" && V.mc == c.id, wasChat = V.chat.cid == c.id;
       c.hd[S.me.id] = Date.now();
       if (V.page == "msgs") V.mc = null;
-      if (V.chat.cid == v) V.chat.cid = null;
+      if (V.chat.cid == c.id) V.chat.cid = null;
+      V.undo = () => {
+        if (prev === undefined) delete c.hd[S.me.id];
+        else c.hd[S.me.id] = prev;
+        if (wasPage && V.page == "msgs") V.mc = c.id;
+        if (wasChat && V.chat.open) V.chat.cid = c.id;
+        save();
+        mr();
+        toast("Conversation restored");
+      };
       save();
-      mr();
-      toast("Conversation deleted");
+      mr("#ms");
+      toast("Conversation deleted", "Undo");
+    },
+    munsend() {
+      const c = getC(curC()), i = c ? c.m.findIndex((m) => m.ts == v && m.f == S.me.id) : -1;
+      if (i < 0) return;
+      const msg = c.m[i];
+      c.m.splice(i, 1);
+      V.undo = () => {
+        c.m.push(msg);
+        c.m.sort((a, b) => a.ts - b.ts);
+        save();
+        mr(".mlog");
+        toast("Message restored");
+      };
+      save();
+      mr(".mlog");
+      toast("Message unsent", "Undo");
     },
     pdd() {
       V.pdd = !V.pdd;
