@@ -797,3 +797,10 @@ a.sl{color:inherit;text-decoration:underline}
 .tundo{margin-left:14px;min-height:36px;padding:4px 16px;border:1px solid #8fdcf8;border-radius:18px;background:transparent;color:#8fdcf8;font-weight:700;cursor:pointer}
 .tundo:hover{background:rgba(143,220,248,.18)}
 .tundo:focus-visible{outline:3px solid #fff;outline-offset:2px}
+
+/* ---------- Forgot password ---------- */
+.flink{display:inline-block;padding:10px 0;color:var(--cyd);font-weight:600}
+.fcode{font-size:22px;letter-spacing:.35em;text-align:center;font-variant-numeric:tabular-nums}
+.fpdemo{background:var(--soft);color:#12212b;border-radius:8px;padding:8px 10px;margin:8px 0;font-size:13px}
+.login .ok{margin:6px 0;padding:8px 10px;border-radius:8px;background:#e6f6ee;color:#14653f}
+.login .ok::before{content:"✓ ";font-weight:700}

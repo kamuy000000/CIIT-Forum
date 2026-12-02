@@ -1425,9 +1425,32 @@ const pddr = (f) => {
 const hdrHTML = () =>
   `<header class="hdr"><a href="#" class="brand" data-a="home" aria-label="CampUs home"><img class="logo" src="img/campus-logo.png" alt="" width="30" height="34"><span>CampUs</span></a><input id="q" type="search" placeholder="Search schools, people, posts…" aria-label="Search schools, people, posts and organizations" value="${esc(V.q)}"><span class="sp"></span>${navHTML()}${pddHTML()}<button class="btn g sm lo" data-a="out">Log out</button></header>`;
 const brandBlock = (sub) => `<div class="lbrand"><img src="img/campus-logo.png" alt="" width="52" height="60"><div><h1>CampUs</h1><p class="mut" style="margin:0">${sub}</p></div></div>`;
+/* ---------- Forgot password (simulated: no email is sent, any 6-digit code is accepted) ---------- */
+function fpAcct(em) {
+  em = String(em || "").toLowerCase();
+  const c = CRED.find((x) => x.email == em);
+  return c ? S.users.find((u) => u.id == c.id) : S.users.find((u) => u.email && u.email.toLowerCase() == em);
+}
+function forgotHTML() {
+  const f = V.fp || { step: 1, email: "" }, em = esc(f.email), st = f.step;
+  const step = (n) => `<p class="mut" style="margin:0 0 2px">Step ${n} of 3</p>`,
+    err = `<div class="err" id="ferr" role="alert" style="min-height:22px"></div>`,
+    back = `<p style="margin:6px 0 0"><a href="#" class="flink" data-a="fpback">← Back to log in</a></p>`;
+  let b;
+  if (st == 1)
+    b = `${step(1)}<h2 class="lh">Forgot your password?</h2><p class="mut" style="margin-top:0">Enter the email you signed up with and we’ll send you a 6-digit code.</p><label for="fe">Email</label><input id="fe" type="email" autocomplete="email" aria-describedby="ferr" placeholder="you@example.com" value="${em}">${err}<button class="btn" style="width:100%" data-a="fpsend">Send code</button>`;
+  else if (st == 2)
+    b = `${step(2)}<h2 class="lh">Check your email</h2><p class="mut" style="margin-top:0">We sent a 6-digit code to <strong>${em}</strong>. Enter it below.</p><div class="fpdemo" role="note">Demo mode: no email is really sent, so any 6 digits will work.</div><label for="fc">6-digit code <span class="cnt" id="fcc" aria-hidden="true">0/6</span></label><input id="fc" class="fcode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" aria-describedby="fch ferr" placeholder="123456"><div class="mut" id="fch">Numbers only. Spaces and letters are removed for you.</div>${err}<button class="btn" style="width:100%" data-a="fpverify">Verify code</button><p style="margin:6px 0 0"><a href="#" class="flink" data-a="fpresend">Resend code</a> &nbsp;·&nbsp; <a href="#" class="flink" data-a="fpchange">Use a different email</a></p>`;
+  else if (!fpAcct(f.email))
+    b = `${step(3)}<h2 class="lh">We couldn’t find that account</h2><p class="mut" style="margin-top:0">There’s no CampUs account for <strong>${em}</strong>. Check the spelling, or create a new account.</p><button class="btn" style="width:100%" data-a="fpchange">Try a different email</button><p style="margin:6px 0 0"><a href="#" class="flink" data-a="fpsignup">Create an account instead</a></p>`;
+  else
+    b = `${step(3)}<h2 class="lh">Create a new password</h2><p class="mut" style="margin-top:0">Choose a new password for <strong>${em}</strong>.</p><label for="fn">New password</label><input id="fn" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="ferr" placeholder="At least 8 characters"><label for="fn2">Confirm new password</label><input id="fn2" type="password" autocomplete="new-password" autocapitalize="off" spellcheck="false" aria-describedby="ferr"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-showpw aria-controls="fn fn2"> Show passwords</label>${err}<button class="btn" style="width:100%" data-a="fpreset">Save new password</button>`;
+  return `<div class="login card">${brandBlock("Your campus community, and everyone else’s.")}${b}${back}</div>`;
+}
 function loginHTML() {
+  if (V.login == "forgot") return forgotHTML();
   const up = V.login == "up";
-  return `<div class="login card">${brandBlock("Your campus community, and everyone else’s.")}<h2 class="lh">${up ? "Create your account" : "Log in"}</h2><p class="mut" style="margin-top:0">${up ? "Join your school’s community in a minute. All fields are required except where noted." : "Welcome back. Log in to continue."}</p>${up ? `<label for="ln">Display name</label><input id="ln" autocomplete="nickname" maxlength="30" aria-describedby="lerr"><div id="sform">${sformHTML()}</div>` : ""}<label for="le">Email</label><input id="le" type="email" autocomplete="email" aria-describedby="lerr" placeholder="you@example.com"><label for="lp">Password</label><input id="lp" type="password" name="password" autocomplete="${up ? "off" : "current-password"}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="lerr" placeholder="At least 8 characters"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-showpw aria-controls="lp"> Show password</label><div class="err" id="lerr" role="alert" style="min-height:22px"></div><button class="btn" style="width:100%" data-a="auth">${up ? "Sign up" : "Log in"}</button><p><a href="#" data-a="tog" style="color:var(--cyd)">${up ? "I already have an account" : "Create an account"}</a></p></div>`;
+  return `<div class="login card">${brandBlock("Your campus community, and everyone else’s.")}<h2 class="lh">${up ? "Create your account" : "Log in"}</h2><p class="mut" style="margin-top:0">${up ? "Join your school’s community in a minute. All fields are required except where noted." : "Welcome back. Log in to continue."}</p>${V.lnote && !up ? `<div class="ok" role="status">${esc(V.lnote)}</div>` : ""}${up ? `<label for="ln">Display name</label><input id="ln" autocomplete="nickname" maxlength="30" aria-describedby="lerr"><div id="sform">${sformHTML()}</div>` : ""}<label for="le">Email</label><input id="le" type="email" autocomplete="email" aria-describedby="lerr" placeholder="you@example.com" value="${esc(V.lemail || "")}"><label for="lp">Password</label><input id="lp" type="password" name="password" autocomplete="${up ? "off" : "current-password"}" autocapitalize="off" autocorrect="off" spellcheck="false" aria-describedby="lerr" placeholder="At least 8 characters"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><label style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" data-showpw aria-controls="lp"> Show password</label>${up ? "" : `<a href="#" class="flink" data-a="fpstart">Forgot password?</a>`}</div><div class="err" id="lerr" role="alert" style="min-height:22px"></div><button class="btn" style="width:100%" data-a="auth">${up ? "Sign up" : "Log in"}</button><p><a href="#" data-a="tog" style="color:var(--cyd)">${up ? "I already have an account" : "Create an account"}</a></p></div>`;
 }
 function setupHTML() {
   return `<div class="login card">${brandBlock("One quick step")}<h2 class="lh">Which school are you from?</h2><p class="mut" style="margin-top:0">CampUs groups conversations by school. Choose yours and your Home Feed will show your campus community. Your posts, likes, comments and messages stay exactly as they are.</p><div id="sform">${sformHTML()}</div><div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap"><button class="btn" data-a="sfsave">Save and continue</button><button class="btn g" data-a="setupskip">Remind me later</button></div></div>`;
@@ -1513,6 +1536,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   const t = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
+  if (e.key == "Escape" && !S.me && V.login == "forgot") { e.preventDefault(); act("fpback"); return; }
   if (t.id == "sfq" && sfKey(e)) return;
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "z" && !typing && V.undo) { e.preventDefault(); act("undo"); return; }
   if (V.pmo) {
@@ -1562,7 +1586,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (e.key == "Enter" && t.tagName == "INPUT" && !e.shiftKey) {
-    const m = { le: "auth", lp: "auth", ln: "auth", cc: "cmt", wc: "wall", mi: "msend", ci: "msend" }[t.id] || (/^sfct$/.test(t.id) ? (S.me ? "sfsave" : "auth") : null);
+    const m = { le: "auth", lp: "auth", ln: "auth", fe: "fpsend", fc: "fpverify", fn: "fpreset", fn2: "fpreset", cc: "cmt", wc: "wall", mi: "msend", ci: "msend" }[t.id] || (/^sfct$/.test(t.id) ? (S.me ? "sfsave" : "auth") : null);
     if (m) { e.preventDefault(); $(`[data-a="${m}"]`)?.click(); }
   }
   if (e.key == "Enter" && (e.ctrlKey || e.metaKey) && t.id == "pb") $('[data-a="post"]')?.click();
@@ -1630,6 +1654,13 @@ document.addEventListener("input", (e) => {
     return;
   }
   if (b.id == "po") return void (V.d.o = b.value);
+  if (b.id == "fc") {
+    const d = b.value.replace(/\D/g, "").slice(0, 6);
+    if (d !== b.value) b.value = d;
+    b.removeAttribute("aria-invalid");
+    $("#fcc").textContent = d.length + "/6";
+    return;
+  }
   if (b.id == "lp") {
     const sw = $("[data-showpw]");
     if (sw && !sw.checked && b.type !== "password") b.type = "password";
@@ -1684,9 +1715,9 @@ document.addEventListener("change", (e) => {
     return $("#sfc")?.focus();
   }
   if (b.hasAttribute("data-showpw")) {
-    const lp = $("#lp");
-    lp.type = b.checked ? "text" : "password";
-    lp.focus();
+    const ids = (b.getAttribute("aria-controls") || "lp").split(" ").map((i) => $("#" + i)).filter(Boolean);
+    ids.forEach((x) => (x.type = b.checked ? "text" : "password"));
+    ids[0]?.focus();
   }
   if (b.hasAttribute("data-plain")) {
     V.plain = b.checked;
@@ -1731,7 +1762,101 @@ function upload(f, k) {
 }
 function act(a, v) {
   const A = {
+    fpstart() {
+      V.fp = { step: 1, email: ($("#le")?.value || "").trim() };
+      V.login = "forgot";
+      V.lnote = "";
+      render();
+      $("#fe")?.focus();
+    },
+    fpback() {
+      const em = V.fp?.email || "";
+      V.login = "in";
+      V.fp = null;
+      V.lemail = em;
+      render();
+      V.lemail = "";
+      $("#le")?.focus();
+    },
+    fpsignup() {
+      const em = V.fp?.email || "";
+      V.login = "up";
+      V.fp = null;
+      V.lemail = em;
+      V.sf = newSF("signup");
+      render();
+      V.lemail = "";
+      $("#ln")?.focus();
+    },
+    fpchange() {
+      V.fp = { step: 1, email: V.fp?.email || "" };
+      render();
+      $("#fe")?.focus();
+    },
+    fpsend() {
+      const i = $("#fe"), er = $("#ferr"), e = i.value.trim();
+      i.removeAttribute("aria-invalid");
+      er.textContent = "";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e)) {
+        er.textContent = e ? "That doesn’t look like an email. Try something like you@example.com." : "Please enter your email.";
+        i.setAttribute("aria-invalid", "true");
+        return i.focus();
+      }
+      V.fp = { step: 2, email: e };
+      render();
+      $("#fc")?.focus();
+      toast("Code sent to " + e);
+    },
+    fpresend() {
+      const i = $("#fc");
+      if (i) { i.value = ""; i.removeAttribute("aria-invalid"); $("#fcc").textContent = "0/6"; $("#ferr").textContent = ""; i.focus(); }
+      toast("A new code was sent to " + V.fp.email);
+    },
+    fpverify() {
+      const i = $("#fc"), er = $("#ferr"), d = i.value;
+      i.removeAttribute("aria-invalid");
+      er.textContent = "";
+      if (!/^\d{6}$/.test(d)) {
+        er.textContent = d ? `The code has 6 digits and you’ve entered ${d.length}. Please enter all 6.` : "Please enter the 6-digit code we sent you.";
+        i.setAttribute("aria-invalid", "true");
+        return i.focus();
+      }
+      V.fp.step = 3;
+      render();
+      ($("#fn") || $(".login .btn"))?.focus();
+      toast("Code accepted");
+    },
+    async fpreset() {
+      const a = $("#fn"), c = $("#fn2"), er = $("#ferr"), f = V.fp;
+      [a, c].forEach((x) => x.removeAttribute("aria-invalid"));
+      er.textContent = "";
+      const bad = (x, m) => { er.textContent = m; x.setAttribute("aria-invalid", "true"); x.focus(); };
+      if (a.value.length < 8) return bad(a, "Password needs at least 8 characters (yours has " + a.value.length + ").");
+      if (a.value !== c.value) return bad(c, "The two passwords don’t match. Please retype them.");
+      const u = fpAcct(f.email);
+      if (!u) { render(); return; }
+      const btn = $('[data-a="fpreset"]');
+      btn.disabled = true;
+      try {
+        const salt = newSalt();
+        u.salt = salt;
+        u.pwh = await pwHash(a.value, salt);
+        u.email = u.email || f.email.toLowerCase();
+        if (!save()) return bad(a, "We couldn’t save the new password (browser storage is full). Please try again.");
+      } finally {
+        if (btn.isConnected) btn.disabled = false;
+      }
+      V.login = "in";
+      V.fp = null;
+      V.lemail = f.email;
+      V.lnote = "Password updated. Log in with your new password.";
+      render();
+      V.lemail = "";
+      $("#lp")?.focus();
+      toast("Password updated");
+    },
     tog() {
+      V.lnote = "";
       V.login = V.login == "in" ? "up" : "in";
       V.sf = newSF("signup");
       render();
@@ -1757,10 +1882,10 @@ function act(a, v) {
       try {
         if (!up) {
           const fail = () => bad(P, "That email and password don’t match. Check both, or create an account.");
+          const u = S.users.find((x) => x.email && x.email.toLowerCase() == em && x.pwh);
+          if (u) return (await pwHash(p, u.salt)) === u.pwh ? loginAs(u.id) : fail();
           const c = CRED.find((x) => x.email == em);
-          if (c) return p === c.pw ? loginAs(c.id) : fail();
-          const u = S.users.find((x) => x.email && x.email.toLowerCase() == em);
-          return u && (await pwHash(p, u.salt)) === u.pwh ? loginAs(u.id) : fail();
+          return c && p === c.pw ? loginAs(c.id) : fail();
         }
         if (CRED.some((c) => c.email == em) || S.users.some((x) => x.email && x.email.toLowerCase() == em))
           return bad(E, "An account with this email already exists. Try logging in instead.");
@@ -2348,6 +2473,9 @@ function resetView() {
     pdd: false,
     pmo: null,
     undo: null,
+    fp: null,
+    lemail: "",
+    lnote: "",
     sf: null,
     sret: null,
     sfrom: null,
