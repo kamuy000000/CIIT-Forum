@@ -585,9 +585,10 @@ function normalize() {
     if (!ex) S.users.push(clone(su));
     else if (!ex.schoolId && SEEDX[su.id]) Object.assign(ex, SEEDX[su.id]);
   });
+  S.deletedPosts = S.deletedPosts || [];
   SEED.posts.forEach((sp) => {
     const ex = S.posts.find((p) => p.id === sp.id);
-    if (!ex) S.posts.push(clone(sp));
+    if (!ex && !S.deletedPosts.includes(sp.id)) S.posts.push(clone(sp));
     else if (sp.org && !ex.org) ex.org = sp.org;
   });
   /* Wording that described the old demo build */
@@ -639,12 +640,26 @@ const safe = (s) =>
       .replace(/url\(|@|expression|javascript|behavior|position|[<>{}\\]/gi, "")
       .slice(0, 400),
   );
-function toast(m) {
+function toast(m, undo) {
   const t = $("#toast");
   t.textContent = m;
+  t.classList.toggle("act", !!undo);
+  if (undo) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.className = "tundo";
+    b.dataset.a = "undo";
+    b.textContent = undo;
+    b.setAttribute("aria-label", undo + ": " + m);
+    t.append(b);
+  } else V.undo = null; /* any other message hides Undo, so Ctrl+Z never acts on something no longer shown */
   t.classList.add("on");
   clearTimeout(t._t);
-  t._t = setTimeout(() => t.classList.remove("on"), 2400);
+  t._t = setTimeout(() => {
+    t.classList.remove("on", "act");
+    if (undo) V.undo = null;
+    setTimeout(() => { if (!t.classList.contains("on")) t.querySelector(".tundo")?.remove(); }, 300);
+  }, undo ? 8000 : 2400);
 }
 const bub = (u) => {
   const t = T(u.t);
@@ -921,7 +936,7 @@ function prof(u, t0, ed, plain) {
       posts
         .map((p) => {
           const a = user(p.u);
-          return `<article class="pcard${tl ? " tlp" : ""}" style="${tl ? cardT : ""}"><div class="pm pmh"><span class="av xs">${avh(a)}</span><b>${esc(a.n)}</b><span class="tag" data-c="${esc(p.c)}">${esc(p.c)}</span></div><h4>${esc(p.t)}</h4><p>${esc(p.b)}</p><div class="pm">♥ ${p.l} likes · 💬 ${p.cm.length} comments</div></article>`;
+          return `<article class="pcard${tl ? " tlp" : ""}" style="${tl ? cardT : ""}"><div class="pm pmh"><span class="av xs">${avh(a)}</span><b>${esc(a.n)}</b><span class="tag" data-c="${esc(p.c)}">${esc(p.c)}</span>${ed ? "" : pmHTML(p, "p")}</div><h4>${esc(p.t)}</h4><p>${esc(p.b)}</p><div class="pm">♥ ${p.l} likes · 💬 ${p.cm.length} comments</div></article>`;
         })
         .join("") || `<span class="pm">No posts yet.</span>`;
   const B = {
@@ -1089,6 +1104,20 @@ const ago = (ts) => {
     return d < 60 ? "Just now" : d < 3600 ? Math.floor(d / 60) + "m ago" : d < 86400 ? Math.floor(d / 3600) + "h ago" : d < 604800 ? Math.floor(d / 86400) + "d ago" : new Date(ts).toLocaleDateString([], { month: "short", day: "numeric" });
   },
   fullT = (ts) => new Date(ts).toLocaleString([], { dateStyle: "medium", timeStyle: "short" });
+/* ---------- Post options menu (⋯) and delete ---------- */
+const canDel = (p) => !!S.me && !!p && (p.u == S.me.id || (S.me.role === "admin" && S.me.verified === true)),
+  dots = `<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
+/* ctx = where the card is drawn ("f" feed, "s" sidebar list, "p" profile) so the same post shown twice never opens two menus */
+function pmHTML(p, ctx) {
+  if (!canDel(p)) return "";
+  const k = ctx + p.id, open = V.pmo === k, own = p.u == S.me.id;
+  return `<div class="pmw${ctx == "s" ? " fl" : ""}" data-k="${k}"><button type="button" class="pmb" data-a="pmenu" data-v="${k}" aria-haspopup="menu" aria-expanded="${open}" aria-controls="pm${k}" aria-label="More options for post: ${esc(p.t)}" title="More options">${dots}</button>${open ? `<div class="pmm" id="pm${k}" role="menu" aria-label="Post options"><button type="button" class="pdi danger" role="menuitem" data-a="pdel" data-v="${p.id}"><span aria-hidden="true">🗑</span>&nbsp; ${own ? "Delete post" : "Delete as admin"}</button></div>` : ""}</div>`;
+}
+function pmr(k, focus) {
+  const p = S.posts.find((x) => x.id == String(k).slice(1));
+  document.querySelectorAll(`.pmw[data-k="${k}"]`).forEach((w) => (w.outerHTML = pmHTML(p, k[0])));
+  if (focus) $(focus)?.focus();
+}
 function postCard(p, f) {
   const a = user(p.u),
     o = V.open === p.id,
@@ -1105,8 +1134,8 @@ function postCard(p, f) {
     ex = !!(V.exp && V.exp[p.id]),
     org = p.org ? `<div class="mut orgl"><span aria-hidden="true">🏷</span> ${esc(p.org)}</div>` : "";
   if (f)
-    return `<article class="card fcard${ann ? " ann" : ""}${V.fresh == p.id ? " fresh" : ""}" aria-labelledby="ft${p.id}"><header class="fh"><button class="avb" data-a="visit" data-v="${a.id}" aria-label="View ${esc(a.n)}’s profile"><span class="av md">${avh(a)}</span></button><div class="fm"><a href="#" data-a="visit" data-v="${a.id}" class="fn">${esc(a.n)}</a>${verB(a)}${p.u == S.me.id ? ' <span class="tag">You</span>' : ""}<div class="mut"><time datetime="${new Date(p.ts).toISOString()}" title="${esc(fullT(p.ts))}">${ago(p.ts)}</time></div></div><span class="tags">${sch}${cat}</span></header>${org}<h3 id="ft${p.id}" class="ftt">${esc(p.t)}</h3><p class="fb${lg && !ex ? " clamp" : ""}" id="fb${p.id}">${esc(p.b)}</p>${lg ? `<button class="btn sm g fmore" data-a="pexp" data-v="${p.id}" aria-expanded="${ex}" aria-controls="fb${p.id}">${ex ? "Show less" : "Show more"}</button>` : ""}<div class="mut fct">♥ ${p.l} ${p.l == 1 ? "like" : "likes"} · 💬 ${p.cm.length} ${p.cm.length == 1 ? "comment" : "comments"}</div><div class="fa">${likeBtn(p)} <button class="btn sm g" data-a="open" data-v="${p.id}" aria-expanded="${o}">💬 ${o ? "Hide comments" : "Comment"}</button></div>${cms}</article>`;
-  return `<article class="card${ann ? " ann" : ""}">${sch}${cat}${verB(a)}${p.u == S.me.id ? ' <span class="tag">You</span>' : ""}<h3 style="margin:6px 0 2px;font-size:18px">${esc(p.t)}</h3><div class="clip">${esc(p.b)}</div><div class="mut"><a href="#" data-a="visit" data-v="${a.id}" style="color:var(--cyd)">${esc(a.n)}</a> · ${p.l} likes · ${p.cm.length} comments</div><div style="margin-top:6px">${likeBtn(p)} <button class="btn sm g" data-a="open" data-v="${p.id}" aria-expanded="${o}">💬 ${o ? "Hide" : "Comments"}</button></div>${cms}</article>`;
+    return `<article class="card fcard${ann ? " ann" : ""}${V.fresh == p.id ? " fresh" : ""}" aria-labelledby="ft${p.id}"><header class="fh"><button class="avb" data-a="visit" data-v="${a.id}" aria-label="View ${esc(a.n)}’s profile"><span class="av md">${avh(a)}</span></button><div class="fm"><a href="#" data-a="visit" data-v="${a.id}" class="fn">${esc(a.n)}</a>${verB(a)}${p.u == S.me.id ? ' <span class="tag">You</span>' : ""}<div class="mut"><time datetime="${new Date(p.ts).toISOString()}" title="${esc(fullT(p.ts))}">${ago(p.ts)}</time></div></div><span class="tags">${sch}${cat}</span>${pmHTML(p, "f")}</header>${org}<h3 id="ft${p.id}" class="ftt">${esc(p.t)}</h3><p class="fb${lg && !ex ? " clamp" : ""}" id="fb${p.id}">${esc(p.b)}</p>${lg ? `<button class="btn sm g fmore" data-a="pexp" data-v="${p.id}" aria-expanded="${ex}" aria-controls="fb${p.id}">${ex ? "Show less" : "Show more"}</button>` : ""}<div class="mut fct">♥ ${p.l} ${p.l == 1 ? "like" : "likes"} · 💬 ${p.cm.length} ${p.cm.length == 1 ? "comment" : "comments"}</div><div class="fa">${likeBtn(p)} <button class="btn sm g" data-a="open" data-v="${p.id}" aria-expanded="${o}">💬 ${o ? "Hide comments" : "Comment"}</button></div>${cms}</article>`;
+  return `<article class="card${ann ? " ann" : ""}">${pmHTML(p, "s")}${sch}${cat}${verB(a)}${p.u == S.me.id ? ' <span class="tag">You</span>' : ""}<h3 style="margin:6px 0 2px;font-size:18px">${esc(p.t)}</h3><div class="clip">${esc(p.b)}</div><div class="mut"><a href="#" data-a="visit" data-v="${a.id}" style="color:var(--cyd)">${esc(a.n)}</a> · ${p.l} likes · ${p.cm.length} comments</div><div style="margin-top:6px">${likeBtn(p)} <button class="btn sm g" data-a="open" data-v="${p.id}" aria-expanded="${o}">💬 ${o ? "Hide" : "Comments"}</button></div>${cms}</article>`;
 }
 function composeForm() {
   const d = V.d, ann = canAnn(S.me, S.me.schoolId), cats = Object.keys(CI).filter((c) => c != "Announcements" || ann);
@@ -1485,6 +1514,18 @@ document.addEventListener("keydown", (e) => {
   }
   const t = e.target, typing = /INPUT|TEXTAREA|SELECT/.test(t.tagName) || t.isContentEditable;
   if (t.id == "sfq" && sfKey(e)) return;
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() == "z" && !typing && V.undo) { e.preventDefault(); act("undo"); return; }
+  if (V.pmo) {
+    const k = V.pmo, it = [...document.querySelectorAll(`.pmw[data-k="${k}"] .pdi`)], n = it.length;
+    if (e.key == "Escape") { e.preventDefault(); V.pmo = null; pmr(k, `.pmw[data-k="${k}"] .pmb`); return; }
+    if (n && ["ArrowDown", "ArrowUp", "Home", "End"].includes(e.key) && (t.classList?.contains("pdi") || t.classList?.contains("pmb"))) {
+      e.preventDefault();
+      const i = it.indexOf(t);
+      it[e.key == "Home" ? 0 : e.key == "End" ? n - 1 : e.key == "ArrowDown" ? (i + 1) % n : i < 0 ? n - 1 : (i - 1 + n) % n].focus();
+      return;
+    }
+    if (e.key == "Tab") setTimeout(() => { if (V.pmo && !document.activeElement?.closest(".pmw")) { const q = V.pmo; V.pmo = null; pmr(q); } }, 0);
+  }
   if (V.pdd) {
     const it = [...document.querySelectorAll(".pdi")], n = it.length;
     if (e.key == "Escape") { e.preventDefault(); V.pdd = false; pddr("#pdbtn"); return; }
@@ -1538,6 +1579,7 @@ document.addEventListener("click", (e) => {
     render();
   }
   if (V.pdd && !e.target.closest(".pddw")) { V.pdd = false; pddr(); }
+  if (V.pmo && !e.target.closest(`.pmw[data-k="${V.pmo}"]`)) { const q = V.pmo; V.pmo = null; pmr(q); }
   if (V.sf && V.sf.open && !e.target.closest(".combo")) { V.sf.open = false; sfList(); }
   if (!b) return;
   if (b.tagName == "A") e.preventDefault();
@@ -1924,6 +1966,41 @@ function act(a, v) {
       render();
       V.pop = null;
     },
+    pmenu() {
+      const p = S.posts.find((x) => x.id == v.slice(1));
+      if (!p) return;
+      V.pmo = V.pmo === v ? null : v;
+      pmr(v, V.pmo ? `.pmw[data-k="${v}"] .pdi` : `.pmw[data-k="${v}"] .pmb`);
+    },
+    pdel() {
+      const i = S.posts.findIndex((x) => x.id == v), p = S.posts[i], k = V.pmo;
+      V.pmo = null;
+      if (!p || !canDel(p)) { render(); return toast("You can only delete your own posts"); }
+      const nc = p.cm.length;
+      if (!confirm(`Delete “${p.t}”?\n\n${nc ? `Its ${nc} ${plur(nc, "comment")} will be removed too. ` : ""}You can undo for a few seconds afterwards.`)) {
+        if (k) pmr(k, `.pmw[data-k="${k}"] .pmb`);
+        return;
+      }
+      S.posts.splice(i, 1);
+      if (V.open == p.id) V.open = null;
+      if (typeof p.id === "number" || typeof p.id === "string") (S.deletedPosts = S.deletedPosts || []).push(p.id);
+      V.undo = { p, i };
+      save();
+      render();
+      toast("Post deleted", "Undo");
+    },
+    undo() {
+      const u = V.undo;
+      if (!u) return;
+      V.undo = null;
+      S.deletedPosts = (S.deletedPosts || []).filter((id) => id !== u.p.id);
+      S.posts.splice(Math.min(u.i, S.posts.length), 0, u.p);
+      save();
+      V.fresh = u.p.id;
+      render();
+      V.fresh = null;
+      toast("Post restored");
+    },
     comp() {
       if (V.comp) {
         if ((V.d.t || V.d.b) && !confirm("Discard this draft?")) return;
@@ -2269,6 +2346,8 @@ function resetView() {
     chat: { open: 0, min: 0, cid: null },
     menu: false,
     pdd: false,
+    pmo: null,
+    undo: null,
     sf: null,
     sret: null,
     sfrom: null,
